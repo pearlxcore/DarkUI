@@ -72,8 +72,17 @@ namespace DarkUI.Controls
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
+            ApplyEffectivePadding();
             // Partial invalidation leaves stale pixels from the pre-scale
             // layout on screen (stray header-text fragments).
+            Invalidate(true);
+        }
+
+        protected override void OnDpiChangedAfterParent(EventArgs e)
+        {
+            base.OnDpiChangedAfterParent(e);
+            ApplyEffectivePadding();
+            PerformLayout();
             Invalidate(true);
         }
 
@@ -127,11 +136,12 @@ namespace DarkUI.Controls
         /// </summary>
         private void ApplyEffectivePadding()
         {
+            int S(int value) => IsHandleCreated ? (int)Math.Round(value * DeviceDpi / 96.0) : value;
             base.Padding = new Padding(
-                BorderThickness + _contentPadding.Left,
-                (HeaderHeight > 0 ? DefaultHeaderHeight : BorderThickness) + _contentPadding.Top,
-                BorderThickness + _contentPadding.Right,
-                BorderThickness + _contentPadding.Bottom);
+                BorderThickness + S(_contentPadding.Left),
+                (string.IsNullOrEmpty(_sectionHeader) ? BorderThickness : S(DefaultHeaderHeight)) + S(_contentPadding.Top),
+                BorderThickness + S(_contentPadding.Right),
+                BorderThickness + S(_contentPadding.Bottom));
         }
 
         protected override void OnEnter(EventArgs e)

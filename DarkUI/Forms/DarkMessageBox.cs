@@ -11,21 +11,20 @@ namespace DarkUI.Forms
         #region Field Region
 
         private string _message;
-        private int _maximumWidth = 350;
+        private int _maximumWidth = 560;
 
         #endregion
 
         #region Property Region
 
-        [Description("Determines the maximum width of the message box when it autosizes around the displayed message.")]
-        [DefaultValue(350)]
+        [Description("Determines the preferred initial width of the resizable message box.")]
+        [DefaultValue(560)]
         public int MaximumWidth
         {
             get { return _maximumWidth; }
             set
             {
                 _maximumWidth = value;
-                CalculateSize();
             }
         }
 
@@ -139,69 +138,6 @@ namespace DarkUI.Forms
             }
         }
 
-        private void CalculateSize()
-        {
-            const int baseWidth = 260;
-            const int baseHeight = 124;
-            const int contentMargin = 25;
-            const int contentTop = 9;
-
-            var width = baseWidth;
-            var height = baseHeight;
-
-            // Reset form back to original size
-            Size = new Size(width, height);
-
-            // Measure the message so we know whether it needs to wrap. A message that
-            // already spans multiple lines (explicit line breaks) must never be treated
-            // as a single line, otherwise the dialog will not grow to fit the text.
-            lblText.Text = string.Empty;
-            lblText.AutoSize = true;
-            lblText.Text = _message;
-
-            var singleLineHeight = lblText.Font.Height + 2;
-            var isMultiLine = lblText.Height > singleLineHeight;
-
-            // Set the minimum dialog size to whichever is bigger - the original size or the buttons.
-            var footerWidth = TotalButtonSize + 15;
-            if (btnCopy.Visible)
-                footerWidth += btnCopy.Width + 15;
-            var minWidth = Math.Max(width, footerWidth);
-
-            // Calculate the total size of the message
-            var totalWidth = lblText.Right + contentMargin;
-
-            // Make sure we're not making the dialog bigger than the maximum size.
-            // Only a genuine single line may use the compact layout.
-            if (totalWidth < _maximumWidth && !isMultiLine)
-            {
-                // Width is smaller than the maximum width.
-                // This means we can have a single-line message box.
-                // Move the label to accomodate this.
-                width = totalWidth;
-                lblText.Top = picIcon.Top + (picIcon.Height / 2) - (lblText.Height / 2);
-            }
-            else
-            {
-                // Width is larger than the maximum width, or the message is multi-line.
-                // Change the label size, wrap it and grow the dialog so the text never
-                // overlaps the footer buttons.
-                width = _maximumWidth;
-                var offsetHeight = height - picIcon.Height;
-                lblText.AutoUpdateHeight = true;
-                lblText.Width = width - lblText.Left - contentMargin;
-                lblText.Top = contentTop;
-                height = offsetHeight + lblText.Height;
-            }
-
-            // Force the width to the minimum width
-            if (width < minWidth)
-                width = minWidth;
-
-            // Set the new size of the dialog
-            Size = new Size(width, height);
-        }
-
         #endregion
 
         #region Event Handler Region
@@ -210,7 +146,7 @@ namespace DarkUI.Forms
         {
             base.OnLoad(e);
 
-            CalculateSize();
+            ResizableMessageLayout.Apply(this, pnlFooter, picIcon, lblText, _message, _maximumWidth);
         }
 
         private void btnCopy_Click(object sender, EventArgs e)
