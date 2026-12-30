@@ -211,23 +211,33 @@ namespace DarkUI.Controls
         {
             var rect = new Rectangle(0, 0, ClientSize.Width, ClientSize.Height);
             g.Clear(Colors.MediumBackground);
+            if (rect.Width <= 0 || rect.Height <= 0)
+                return;
 
-            // Indeterminate marquee: a fixed-width segment travels across
-            // the bar while Value remains unchanged.
+            // The fill sits inside a 2 px padding on every side, so a bar laid out only a few
+            // pixels tall (or wide) would give the inner rectangle a zero or negative size,
+            // which GDI+ rejects. Skip the fill and the decoration while there is no room.
+            int innerHeight = rect.Height - 4;
+
+            // Indeterminate marquee: a fixed-width segment travels across the bar while Value
+            // remains unchanged.
             if (_marquee)
             {
-                float segWidth = SegmentWidth();
-                var segRect = new Rectangle((int)_marqueePosition, rect.Top + 2, (int)segWidth, rect.Height - 4);
-                using (var grad = new LinearGradientBrush(segRect, Colors.BlueHighlight, Colors.BlueSelection, LinearGradientMode.Vertical))
-                    g.FillRectangle(grad, segRect);
-                using (var gloss = new Pen(Color.FromArgb(70, 255, 255, 255)))
-                    g.DrawLine(gloss, segRect.Left, segRect.Top, segRect.Right - 1, segRect.Top);
+                if (innerHeight > 0)
+                {
+                    float segWidth = SegmentWidth();
+                    var segRect = new Rectangle((int)_marqueePosition, rect.Top + 2, (int)segWidth, innerHeight);
+                    using (var grad = new LinearGradientBrush(segRect, Colors.BlueHighlight, Colors.BlueSelection, LinearGradientMode.Vertical))
+                        g.FillRectangle(grad, segRect);
+                    using (var gloss = new Pen(Color.FromArgb(70, 255, 255, 255)))
+                        g.DrawLine(gloss, segRect.Left, segRect.Top, segRect.Right - 1, segRect.Top);
+                }
             }
             else
             {
                 float percentage = DisplayedProgress();
-                var fillRect = new Rectangle(rect.Left + 2, rect.Top + 2, (int)((rect.Width - 4) * percentage), rect.Height - 4);
-                if (fillRect.Width > 0)
+                var fillRect = new Rectangle(rect.Left + 2, rect.Top + 2, (int)((rect.Width - 4) * percentage), innerHeight);
+                if (fillRect.Width > 0 && fillRect.Height > 0)
                 {
                     using (var grad = new LinearGradientBrush(fillRect, Colors.BlueHighlight, Colors.BlueSelection, LinearGradientMode.Vertical))
                         g.FillRectangle(grad, fillRect);
@@ -236,10 +246,13 @@ namespace DarkUI.Controls
                 }
             }
 
-            using (var p = new Pen(Colors.DarkBorder))
-                g.DrawRectangle(p, new Rectangle(rect.Left, rect.Top, rect.Width - 1, rect.Height - 1));
+            if (rect.Width >= 2 && rect.Height >= 2)
+            {
+                using (var p = new Pen(Colors.DarkBorder))
+                    g.DrawRectangle(p, new Rectangle(rect.Left, rect.Top, rect.Width - 1, rect.Height - 1));
+            }
 
-            if (!_marquee && _textMode != DarkProgressBarMode.NoText)
+            if (!_marquee && _textMode != DarkProgressBarMode.NoText && rect.Height >= 8)
             {
                 float percentage = (Value - Minimum) / (float)(Maximum - Minimum);
                 using (var b = new SolidBrush(Enabled ? Colors.LightText : Colors.DisabledText))
